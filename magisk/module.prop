@@ -1,0 +1,6 @@
+id=max2_arrow10_fix
+name=Mi Max 2 (oxygen) ArrowOS 10 综合修复模块
+version=v1.0
+versionCode=100
+author=oxygen-community
+description=修复 ArrowOS 10 下 FPC 指纹(含息屏解锁)、LTR579 光感与接近传感器、国内 GPS 与 microG 定位框架(不含个人高德 Key)
