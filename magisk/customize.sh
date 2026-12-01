@@ -12,12 +12,46 @@ for p in "$DEV_PROP" "$PROD_PROP" "$VND_PROP"; do
 done
 
 if [ "$IS_OXYGEN" -ne 1 ] && [ ! -f /sdcard/max2_fix_force ]; then
-  abort "! 检测到非小米 Max 2 (oxygen) 设备 ($DEV_PROP)，已中止安装。如确认强刷请先创建 /sdcard/max2_fix_force"
+  abort "! 检测到非小米 Max 2 (oxygen) 设备 ($DEV_PROP)，已中止安装。如确认强刷请创建 /sdcard/max2_fix_force"
 fi
 
-# ---------------------------------------------------------------------------
-# Helper: verify sns.reg size (25468) and LTR579 UUID at 6048 (0x17a0) & 6916 (0x1b04)
-# ---------------------------------------------------------------------------
+choose_volume_key() {
+  if ! command -v getevent >/dev/null 2>&1; then
+    return 1
+  fi
+  _evdir="/tmp"
+  [ -d "$_evdir" ] && [ -w "$_evdir" ] || _evdir="/data/local/tmp"
+  [ -d "$_evdir" ] && [ -w "$_evdir" ] || _evdir="$MODPATH"
+  _evtmp="$_evdir/max2_vol_$$"
+  rm -f "$_evtmp"
+  getevent -lq > "$_evtmp" 2>/dev/null &
+  _gpid=$!
+  _step=1
+  _limit=10
+  if sleep 0.2 2>/dev/null; then
+    _step="0.2"
+    _limit=50
+  fi
+  _cnt=0
+  _res=1
+  while [ "$_cnt" -lt "$_limit" ]; do
+    if grep -qE "KEY_VOLUMEUP.*DOWN" "$_evtmp" 2>/dev/null; then
+      _res=0
+      break
+    fi
+    if grep -qE "KEY_VOLUMEDOWN.*DOWN" "$_evtmp" 2>/dev/null; then
+      _res=1
+      break
+    fi
+    sleep "$_step"
+    _cnt=$((_cnt + 1))
+  done
+  kill "$_gpid" 2>/dev/null || true
+  wait "$_gpid" 2>/dev/null || true
+  rm -f "$_evtmp"
+  return "$_res"
+}
+
 read_hex_at() {
   dd if="$1" bs=1 skip="$2" count="$3" 2>/dev/null | od -tx1 | sed 's/^[^ ]*//' | tr -d ' \t\r\n'
 }
@@ -49,18 +83,45 @@ patch_sns_reg() {
 }
 
 # ---------------------------------------------------------------------------
-# 1. FPC Fingerprint detection & fix (safe for Goodix units)
+# 1. FPC vs Goodix Fingerprint auto-detection + Volume Key prompt
 # ---------------------------------------------------------------------------
 ui_print "- 检测指纹传感器硬件..."
 ENABLE_FPC_FIX=0
-if [ -f /sdcard/max2_fix_skip_fp ]; then
-  ui_print "- 检测到 /sdcard/max2_fix_skip_fp，跳过指纹修复"
-elif pidof android.hardware.biometrics.fingerprint@2.1-service.goodix >/dev/null 2>&1 && dumpsys fingerprint 2>/dev/null | grep -q '"id":'; then
-  ui_print "- 检测到汇顶 (Goodix) 指纹正在正常工作，跳过 FPC 补丁以免冲突"
+APPLY_FPC=0
+GOODIX_DETECTED=0
+
+if pidof android.hardware.biometrics.fingerprint@2.1-service.goodix >/dev/null 2>&1 && dumpsys fingerprint 2>/dev/null | grep -q '"id":'; then
+  GOODIX_DETECTED=1
 elif { [ -d /mnt/vendor/persist/data/gxfp/0_0 ] && [ -n "$(ls -A /mnt/vendor/persist/data/gxfp/0_0 2>/dev/null)" ]; } || { [ -d /persist/data/gxfp/0_0 ] && [ -n "$(ls -A /persist/data/gxfp/0_0 2>/dev/null)" ]; }; then
-  ui_print "- 检测到汇顶 (Goodix) 指纹持久化数据，跳过 FPC 补丁以免冲突"
+  GOODIX_DETECTED=1
+fi
+
+if [ "$GOODIX_DETECTED" -eq 1 ]; then
+  ui_print "! 检测到汇顶 (Goodix) 指纹特征（或已录入汇顶指纹）！"
+  ui_print "  是否仍要强制应用 FPC 指纹修复？（不建议汇顶机友开启）"
+  ui_print "  [音量上 +] 强制应用 FPC 修复  |  [音量下 - / 10秒无操作] 跳过指纹修改（推荐）"
+  if choose_volume_key; then
+    APPLY_FPC=1
+    ui_print "- 已选择强制应用 FPC 修复"
+  else
+    ui_print "- 已跳过指纹修复，完整保留当前汇顶指纹"
+  fi
 elif [ -e /sys/bus/platform/devices/soc:fingerprint_fpc/irq ]; then
-  ui_print "- 检测到 FPC 指纹硬件，应用 FPC 修复补丁..."
+  APPLY_FPC=1
+  ui_print "- 确认检测到 FPC 指纹硬件，自动启用 FPC + 息屏解锁修复"
+else
+  ui_print "! 未能自动确定指纹硬件（可能是汇顶批次）。"
+  ui_print "  是否应用 FPC 指纹修复？"
+  ui_print "  [音量上 +] 应用 FPC 修复  |  [音量下 - / 10秒无操作] 跳过指纹修改"
+  if choose_volume_key; then
+    APPLY_FPC=1
+    ui_print "- 已选择应用 FPC 修复"
+  else
+    ui_print "- 已跳过指纹修改"
+  fi
+fi
+
+if [ "$APPLY_FPC" -eq 1 ]; then
   if [ -f /system/lib64/libbinder.so ]; then
     mkdir -p "$MODPATH/system/vendor/lib64"
     cp -f /system/lib64/libbinder.so "$MODPATH/system/vendor/lib64/libbindergx.so"
@@ -74,9 +135,7 @@ elif [ -e /sys/bus/platform/devices/soc:fingerprint_fpc/irq ]; then
 exec sleep 86400
 EOF
   ENABLE_FPC_FIX=1
-  ui_print "  * 已生成 Goodix 冲突服务占位脚本，将由 post-fs-data 赋权息屏唤醒节点"
-else
-  ui_print "- 未检测到 FPC 节点（可能为汇顶 Goodix 批次），跳过指纹修复"
+  ui_print "  * 已屏蔽 Goodix 冲突服务，开机将自动赋予息屏唤醒权限"
 fi
 
 echo "ENABLE_FPC_FIX=$ENABLE_FPC_FIX" > "$MODPATH/config.sh"
@@ -107,11 +166,11 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 3. Permissions
+# 3. Permissions & Finish
 # ---------------------------------------------------------------------------
-ui_print "- 挂载国内 GPS 配置 (gps.conf) 与 microG 定位框架..."
+ui_print "- 挂载国内 GPS 配置、microG 框架及 Apple Wi-Fi 免费定位后端..."
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 if [ -f "$MODPATH/system/vendor/bin/hw/android.hardware.biometrics.fingerprint@2.1-service.goodix" ]; then
   set_perm "$MODPATH/system/vendor/bin/hw/android.hardware.biometrics.fingerprint@2.1-service.goodix" 0 0 0755
 fi
-ui_print "- 安装完成！请重启手机使所有修复生效。"
+ui_print "- 安装完成！请重启手机，按说明在 microG 里勾选 Apple Wi-Fi 即可定位。"

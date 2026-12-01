@@ -14,10 +14,12 @@ if [ "$ENABLE_FPC_FIX" = "1" ]; then
   fi
 fi
 
-# Grant microG runtime + background location permissions & battery whitelist
-if pm path com.google.android.gms >/dev/null 2>&1; then
-  pm grant com.google.android.gms android.permission.ACCESS_FINE_LOCATION 2>/dev/null
-  pm grant com.google.android.gms android.permission.ACCESS_COARSE_LOCATION 2>/dev/null
-  pm grant com.google.android.gms android.permission.ACCESS_BACKGROUND_LOCATION 2>/dev/null
-  dumpsys deviceidle whitelist +com.google.android.gms >/dev/null 2>&1
-fi
+# Grant microG & Apple Wi-Fi Backend runtime + background location & battery whitelist
+for pkg in com.google.android.gms org.microg.nlp.backend.apple; do
+  if pm path "$pkg" >/dev/null 2>&1; then
+    pm grant "$pkg" android.permission.ACCESS_FINE_LOCATION 2>/dev/null
+    pm grant "$pkg" android.permission.ACCESS_COARSE_LOCATION 2>/dev/null
+    pm grant "$pkg" android.permission.ACCESS_BACKGROUND_LOCATION 2>/dev/null
+    dumpsys deviceidle whitelist +"$pkg" >/dev/null 2>&1
+  fi
+done

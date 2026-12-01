@@ -23,7 +23,7 @@ mount /data 2>/dev/null
 [ $API -lt 20 ] && require_new_magisk
 
 ui_print "****************************************"
-ui_print " Mi Max 2 (oxygen) ArrowOS 10 Fix Pack  "
+ui_print " Mi Max 2 (oxygen) ArrowOS 10 Fix v1.1  "
 ui_print "****************************************"
 
 install_module
