@@ -168,9 +168,9 @@ fi
 # ---------------------------------------------------------------------------
 # 3. Permissions & Finish
 # ---------------------------------------------------------------------------
-ui_print "- 挂载国内 GPS 配置、microG 框架及 Apple Wi-Fi 免费定位后端..."
+ui_print "- 挂载国内 GPS 配置、microG 框架及百度定位后端..."
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 if [ -f "$MODPATH/system/vendor/bin/hw/android.hardware.biometrics.fingerprint@2.1-service.goodix" ]; then
   set_perm "$MODPATH/system/vendor/bin/hw/android.hardware.biometrics.fingerprint@2.1-service.goodix" 0 0 0755
 fi
-ui_print "- 安装完成！请重启手机，按说明在 microG 里勾选 Apple Wi-Fi 即可定位。"
+ui_print "- 安装完成！请重启手机，在 microG 里勾选 Baidu 即可直接定位。"

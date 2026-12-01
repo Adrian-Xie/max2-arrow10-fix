@@ -1,5 +1,5 @@
 #!/sbin/sh
-# Mi Max 2 (oxygen) ArrowOS 10 Fix Pack v1.1 (TWRP / OrangeFox Recovery)
+# Mi Max 2 (oxygen) ArrowOS 10 Fix Pack v1.2 (TWRP / OrangeFox Recovery)
 OUTFD=$2
 ZIPFILE=$3
 
@@ -60,7 +60,7 @@ read_hex_at() {
 }
 
 ui_print "========================================"
-ui_print " Mi Max 2 (oxygen) ArrowOS 10 Fix v1.1  "
+ui_print " Mi Max 2 (oxygen) ArrowOS 10 Fix v1.2  "
 ui_print "   (TWRP / OrangeFox 无 Root 卡刷包)     "
 ui_print "========================================"
 
@@ -257,9 +257,9 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 3. China GPS + microG GmsCore + Apple Official Wi-Fi Backend
+# 3. China GPS + microG GmsCore + Baidu Backend
 # ---------------------------------------------------------------------------
-ui_print "- 安装国内 GPS、microG 框架及 Apple 官方 Wi-Fi 定位后端..."
+ui_print "- 安装国内 GPS、microG 框架及百度定位后端..."
 GPS_DST="$VND/etc/gps.conf"
 backup_once "$GPS_DST" "gps.conf"
 cat "$WORK/payload/gps.conf" > "$GPS_DST"
@@ -280,13 +280,16 @@ cat "$WORK/payload/privapp-permissions-unifiednlp.xml" > "$PERM_DST"
 chown 0:0 "$PERM_DST"
 chmod 0644 "$PERM_DST"
 
-APPLE_DIR="$SYS/app/AppleWifiNlpBackend"
-mkdir -p "$APPLE_DIR"
-chown 0:0 "$APPLE_DIR"
-chmod 0755 "$APPLE_DIR"
-cat "$WORK/payload/AppleWifiNlpBackend.apk" > "$APPLE_DIR/AppleWifiNlpBackend.apk"
-chown 0:0 "$APPLE_DIR/AppleWifiNlpBackend.apk"
-chmod 0644 "$APPLE_DIR/AppleWifiNlpBackend.apk"
+# Clean leftover Apple backend if upgrading from v1.1
+rm -rf "$SYS/app/AppleWifiNlpBackend"
+
+BAIDU_DIR="$SYS/app/BaiduNlpBackend"
+mkdir -p "$BAIDU_DIR"
+chown 0:0 "$BAIDU_DIR"
+chmod 0755 "$BAIDU_DIR"
+cat "$WORK/payload/BaiduNlpBackend.apk" > "$BAIDU_DIR/BaiduNlpBackend.apk"
+chown 0:0 "$BAIDU_DIR/BaiduNlpBackend.apk"
+chmod 0644 "$BAIDU_DIR/BaiduNlpBackend.apk"
 
 sync
 rm -rf "$WORK"
@@ -298,6 +301,6 @@ umount /system_root 2>/dev/null || true
 ui_print "========================================"
 ui_print " 全部修复刷入完成！原始备份在："
 ui_print " /sdcard/max2_arrow10_backup/"
-ui_print " 开机后按教程点两下启用 Apple Wi-Fi 定位！"
+ui_print " 开机后在 microG 勾选 Baidu 即可定位！"
 ui_print "========================================"
 exit 0

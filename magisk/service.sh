@@ -14,8 +14,8 @@ if [ "$ENABLE_FPC_FIX" = "1" ]; then
   fi
 fi
 
-# Grant microG & Apple Wi-Fi Backend runtime + background location & battery whitelist
-for pkg in com.google.android.gms org.microg.nlp.backend.apple; do
+# Grant microG & Baidu Backend runtime + background location & battery whitelist
+for pkg in com.google.android.gms com.gitlab.fasheng.nlp.baidu; do
   if pm path "$pkg" >/dev/null 2>&1; then
     pm grant "$pkg" android.permission.ACCESS_FINE_LOCATION 2>/dev/null
     pm grant "$pkg" android.permission.ACCESS_COARSE_LOCATION 2>/dev/null

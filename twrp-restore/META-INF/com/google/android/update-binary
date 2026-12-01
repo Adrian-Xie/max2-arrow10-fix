@@ -1,5 +1,5 @@
 #!/sbin/sh
-# Mi Max 2 (oxygen) ArrowOS 10 Fix Pack v1.1 - TWRP Restore
+# Mi Max 2 (oxygen) ArrowOS 10 Fix Pack v1.2 - TWRP Restore
 OUTFD=$2
 
 ui_print() {
@@ -59,9 +59,10 @@ if [ -n "$SYS" ]; then
     ui_print "- 已还原 goodix.rc"
   fi
   rm -rf "$SYS/priv-app/GmsCore"
+  rm -rf "$SYS/app/BaiduNlpBackend"
   rm -rf "$SYS/app/AppleWifiNlpBackend"
   rm -f "$SYS/etc/permissions/privapp-permissions-unifiednlp.xml"
-  ui_print "- 已移除 GmsCore、Apple Wi-Fi 定位后端与特权权限配置"
+  ui_print "- 已移除 GmsCore、定位后端与特权权限配置"
 fi
 
 if [ -n "$VND" ]; then
